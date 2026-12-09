@@ -1,0 +1,1 @@
+{"dataset":{"name":"synthetic"},"checkpoint":"checkpoints/ilrm_vla.pt","training":{"epochs":15,"batch_size":32,"n_train":2000,"n_val":400,"seed":0,"lr":0.001},"faithfulness":{"n_examples":200,"seed":43},"benchmark_examples":200}

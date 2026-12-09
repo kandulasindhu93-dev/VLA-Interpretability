@@ -1,0 +1,13 @@
+{
+  "action": "brake",
+  "mean_delta_by_concept": {
+    "lead_vehicle_distance": null,
+    "pedestrian_intent": -0.04663533195853233,
+    "traffic_light_state": 0.009104925749906853,
+    "lane_curvature": null,
+    "language_goal_match": 0.005108012394471602,
+    "occlusion_risk": 0.030830148458480835
+  },
+  "directional_agreement": 1.0,
+  "note": "Intervention-based faithfulness on synthetic data; direction is specified only for concepts with a declared expected sign."
+}

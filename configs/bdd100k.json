@@ -1,0 +1,1 @@
+{"dataset":{"name":"BDD100K","root":"/path/to/bdd100k","action_mapping":"required_preprocessing_manifest"},"checkpoint":"checkpoints/ilrm_vla.pt"}

@@ -1,0 +1,9 @@
+* text=auto
+*.pdf binary
+*.pt binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.mp4 binary
+*.avi binary
+*.mov binary

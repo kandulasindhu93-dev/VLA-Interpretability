@@ -1,0 +1,95 @@
+﻿<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ILRM-VLA Sequence Analyzer</title>
+<link rel="stylesheet" href="{{ url_for('static',filename='style.css') }}">
+</head>
+<body>
+<header class="topbar">
+  <div><div class="eyebrow">RESEARCH TOOLKIT / SEQUENCE ANALYSIS</div><h1>ILRM-VLA <span>Driving Lab</span></h1><p>Video, image batches, and local dataset scenes with frame-wise latent evidence.</p></div>
+  <div class="model-chip"><i class="{{ 'online' if model_available else '' }}"></i><div><small>ACTIVE CHECKPOINT</small><b>{{ model_domain }}</b></div></div>
+</header>
+<main>
+<section class="panel input-panel">
+  <div class="section-title"><div><span class="step">01</span><h2>Choose input</h2></div><span class="limit">Up to 3,000 frames per run</span></div>
+  <div class="modes" role="tablist">
+    <button class="mode active" data-mode="video" type="button">Video</button>
+    <button class="mode" data-mode="images" type="button">Image batch</button>
+    <button class="mode" data-mode="folder" type="button">Local folder</button>
+    <button class="mode" data-mode="dataset" type="button">Dataset browser</button>
+  </div>
+  <form method="post" action="{{ url_for('analyze') }}" enctype="multipart/form-data" id="analyzeForm">
+    <input type="hidden" name="mode" id="mode" value="video">
+    <div class="mode-body" data-panel="video">
+      <label class="dropzone" for="video"><strong>Choose a driving video</strong><span>MP4, AVI, MOV Â· any duration within the frame limit</span><input id="video" name="video" type="file" accept="video/mp4,video/avi,video/quicktime,.m4v" required></label>
+      <div id="videoInfo" class="file-info">No video selected</div>
+    </div>
+    <div class="mode-body hidden" data-panel="images">
+      <label class="dropzone" for="images"><strong>Select sequential images</strong><span>Choose 100+ images in one picker; files are ordered by name.</span><input id="images" name="images" type="file" accept="image/*" multiple></label>
+      <div id="imageInfo" class="file-info">No images selected</div><div id="filmstrip" class="filmstrip"></div>
+    </div>
+    <div class="mode-body hidden" data-panel="folder">
+      <label class="field-label" for="folderPath">Local image folder path</label>
+      <input class="text-input" id="folderPath" name="folder_path" placeholder="C:\Users\Admin\datasets\nuscenes\samples\CAM_FRONT">
+      <p class="hint">Folder access is limited to C:\Users\Admin\datasets and this project directory.</p>
+    </div>
+    <div class="mode-body hidden" data-panel="dataset">
+      <div class="dataset-grid">
+        <label>Dataset<select id="datasetKind"><option value="nuscenes">nuScenes v1.0-mini</option><option value="talk2car">Talk2Car</option></select></label>
+        <label id="sceneWrap">Scene<select id="sceneToken"><option value="">Loading scenesâ€¦</option></select></label>
+        <label id="splitWrap" class="hidden">Talk2Car split<select id="split"><option>train</option><option>val</option><option>test</option></select></label>
+        <label id="limitWrap" class="hidden">Maximum pairs<input id="pairLimit" type="number" min="1" max="3000" value="100"></label>
+      </div>
+      <div id="datasetStatus" class="file-info">Loading local dataset indexâ€¦</div>
+    </div>
+    <div class="instruction-row"><label class="field-label" for="instruction">Driving instruction <span>optional for scene/video</span></label><input class="text-input" id="instruction" name="instruction" placeholder="e.g. Turn left at the next street"></div>
+    <button class="run-button" type="submit" {% if not model_available %}disabled{% endif %}><span>Analyze full sequence</span><b>â†’</b></button>
+    <div id="working" class="working hidden"><span class="spinner"></span>Processing frames and generating action/evidence overlaysâ€¦</div>
+  </form>
+  {% if error %}<div class="error"><b>Could not analyze this input</b><span>{{ error }}</span></div>{% endif %}
+  <p class="disclaimer">Research predictions only. Checkpoint domain: {{ model_domain }}. The lane-change head is not supervised by current nuScenes proxy targets. Outputs are not safe for vehicle control.</p>
+</section>
+
+{% if summary %}
+<section class="panel results" id="results">
+  <div class="section-title"><div><span class="step">02</span><h2>Sequence results</h2></div><div class="exports"><a class="secondary-button" href="{{ summary.video_url }}">Download annotated MP4</a><a class="secondary-button" href="{{ summary.csv_url }}">Download frame CSV</a></div></div>
+  <div class="stats">
+    <div><small>FRAMES</small><b>{{ summary.count }}</b><span>{{ summary.duration_seconds if summary.duration_seconds else 'image sequence' }}{% if summary.duration_seconds %} sec{% endif %}</span></div>
+    <div><small>MEAN STEERING</small><b>{{ summary.steering_mean }}</b><span>normalized -1 to +1</span></div>
+    <div><small>MEAN BRAKE</small><b>{{ summary.brake_mean }}</b><span>{{ summary.brake_frames }} frames at â‰¥ 0.5</span></div>
+    <div><small>LANE OUTPUTS</small><b>{{ summary.lane_counts.keep }} keep</b><span>{{ summary.lane_counts.left }} left Â· {{ summary.lane_counts.right }} right</span></div>
+    <div><small>MODEL DOMAIN</small><b class="small-stat">{{ summary.model_domain }}</b><span>Interpret predictions within this domain</span></div>
+    <div><small>LATENT ABLATION SENSITIVITY</small><b>{{ summary.faithfulness_drop.top_latent_action_drop }}</b><span>Random baseline {{ summary.faithfulness_drop.random_latent_action_drop }} Â· margin {{ summary.faithfulness_drop.margin }}</span></div>
+  </div>
+  <div class="media-grid">
+    <div class="media-card"><div class="card-heading"><h3>Annotated playback</h3><span>Spatial saliency overlay Â· frame-wise predictions</span></div><video id="player" controls preload="metadata" src="{{ summary.video_url }}"></video><div class="scrubber"><label for="frameScrubber">Frame <b id="frameNow">1</b> / {{ summary.count }}</label><input id="frameScrubber" type="range" min="1" max="{{ summary.count }}" value="1"><span id="timeNow">0.00s</span></div></div>
+    <div class="media-card chart-card"><div class="card-heading"><h3>Full-sequence timeline</h3><span>All traces auto-scaled for variation; exact values are in CSV</span></div><canvas id="timeline"></canvas><div class="legend" id="timelineLegend"></div></div>
+  </div>
+  <div class="reasoning-grid">
+    <div class="media-card"><div class="card-heading"><h3>Top latent concepts</h3><span>Unsupervised probe activations; names are not object detections</span></div>{% for name,value in summary.top_concepts %}<div class="concept-row"><span>{{ name.replace('_',' ') }}</span><div><i style="width:{{ [value*100,100]|min }}%"></i></div><b>{{ '%.3f'|format(value) }}</b></div>{% else %}<p class="hint">No named concepts activated.</p>{% endfor %}</div>
+    <div class="media-card"><div class="card-heading"><h3>Frame evidence strip</h3><span>Sampled overlays across the sequence ({{ summary.preview|length }} shown)</span></div><div class="preview-grid">{% for item in summary.preview %}<a href="{{ item.url }}" target="_blank"><img src="{{ item.url }}" loading="lazy"><span>Frame {{ item.frame }}</span></a>{% endfor %}</div></div>
+  </div>
+</section>
+{% endif %}
+</main>
+<script>
+const modeButtons=[...document.querySelectorAll('.mode')], modeInput=document.getElementById('mode');
+modeButtons.forEach(b=>b.addEventListener('click',()=>{modeButtons.forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.mode-body').forEach(p=>p.classList.toggle('hidden',p.dataset.panel!==b.dataset.mode));modeInput.value=b.dataset.mode==='dataset'?document.getElementById('datasetKind').value:b.dataset.mode;refreshRequired();}));
+const videoInput=document.getElementById('video'), videoInfo=document.getElementById('videoInfo');
+videoInput?.addEventListener('change',()=>{const f=videoInput.files[0];if(!f)return;const u=URL.createObjectURL(f),v=document.createElement('video');v.preload='metadata';v.onloadedmetadata=()=>{videoInfo.textContent=f.name+' Â· '+Math.round(v.duration)+' sec Â· '+f.size.toLocaleString()+' bytes';URL.revokeObjectURL(u)};v.src=u;});
+const imageInput=document.getElementById('images');
+imageInput?.addEventListener('change',()=>{const files=[...imageInput.files].sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true}));document.getElementById('imageInfo').textContent=files.length+' images selected';const box=document.getElementById('filmstrip');box.innerHTML='';files.slice(0,80).forEach(f=>{const im=document.createElement('img');im.src=URL.createObjectURL(f);im.title=f.name;box.appendChild(im)});});
+const kind=document.getElementById('datasetKind');
+async function loadDatasets(){try{const d=await(await fetch('/api/datasets')).json();const select=document.getElementById('sceneToken');select.innerHTML='';d.nuscenes_scenes.forEach(s=>{const o=document.createElement('option');o.value=s.token;o.textContent=s.name;select.appendChild(o)});document.getElementById('datasetStatus').textContent='nuScenes: '+d.nuscenes_scenes.length+' scenes Â· Talk2Car commands: '+JSON.stringify(d.talk2car_commands);}catch(e){document.getElementById('datasetStatus').textContent='Could not load local dataset index.'}}
+function datasetChange(){const isTalk=kind.value==='talk2car';document.getElementById('sceneWrap').classList.toggle('hidden',isTalk);document.getElementById('splitWrap').classList.toggle('hidden',!isTalk);document.getElementById('limitWrap').classList.toggle('hidden',!isTalk);modeInput.value=kind.value}
+kind?.addEventListener('change',datasetChange);loadDatasets();
+function refreshRequired(){const active=document.querySelector('.mode-body:not(.hidden)');videoInput.required=active?.dataset.panel==='video';}
+document.getElementById('analyzeForm')?.addEventListener('submit',()=>{const b=document.querySelector('.run-button');b.disabled=true;b.querySelector('span').textContent='Analyzing sequenceâ€¦';document.getElementById('working').classList.remove('hidden');});
+const summary={{ summary.chart|tojson if summary else 'null' }};
+if(summary){const player=document.getElementById('player'),slider=document.getElementById('frameScrubber');slider.addEventListener('input',()=>{const i=Number(slider.value)-1;player.currentTime=i/summary.frames.length*(player.duration||1);document.getElementById('frameNow').textContent=slider.value;document.getElementById('timeNow').textContent=player.currentTime.toFixed(2)+'s'});player.addEventListener('timeupdate',()=>{const i=Math.min(summary.frames.length,Math.max(1,Math.round(player.currentTime/(player.duration||1)*summary.frames.length)));slider.value=i;document.getElementById('frameNow').textContent=i;document.getElementById('timeNow').textContent=player.currentTime.toFixed(2)+'s'});drawTimeline();}
+function drawTimeline(){const c=document.getElementById('timeline'),ctx=c.getContext('2d'),d=window.devicePixelRatio||1,w=c.clientWidth,h=c.clientHeight;c.width=w*d;c.height=h*d;ctx.scale(d,d);ctx.clearRect(0,0,w,h);const pad={l:42,r:12,t:12,b:28},cw=w-pad.l-pad.r,ch=h-pad.t-pad.b;ctx.strokeStyle='#273449';ctx.fillStyle='#8493a8';ctx.font='11px sans-serif';for(let j=0;j<=4;j++){const y=pad.t+ch*j/4;ctx.beginPath();ctx.moveTo(pad.l,y);ctx.lineTo(w-pad.r,y);ctx.stroke();ctx.fillText((1-j/2).toFixed(1),4,y+4)}const norm=a=>{const lo=Math.min(...a),hi=Math.max(...a),span=hi-lo;if(span<1e-7)return a.map(()=>.5);return a.map(v=>(v-lo)/span)};const series=[[norm(summary.steering),'#54c7ec'],[summary.brake,'#f3aa51'],[summary.lane_left,'#ad8cf0'],[summary.lane_keep,'#8f9caf'],[summary.lane_right,'#75c892']];Object.values(summary.concepts||{}).slice(0,3).forEach((a,i)=>series.push([norm(a),['#ef6f9a','#e5d45e','#65d6c3'][i]]));series.forEach(([a,color])=>{ctx.strokeStyle=color;ctx.lineWidth=1.35;ctx.beginPath();a.forEach((v,i)=>{const x=pad.l+cw*i/Math.max(1,a.length-1),y=pad.t+ch*(1-v);i?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.stroke()});const labels=[['Steering','#54c7ec'],['Brake','#f3aa51'],['Lane left','#ad8cf0'],['Lane keep','#8f9caf'],['Lane right','#75c892']];Object.keys(summary.concepts||{}).slice(0,3).forEach((n,i)=>labels.push([n.replaceAll('_',' '),['#ef6f9a','#e5d45e','#65d6c3'][i]]));document.getElementById('timelineLegend').innerHTML=labels.map(x=>'<span><i style="background:'+x[1]+'"></i>'+x[0]+'</span>').join('');ctx.fillText('Frame 1',pad.l,h-6);ctx.fillText('Frame '+summary.frames.length,w-62,h-6);}
+window.addEventListener('resize',()=>{if(summary)drawTimeline()});
+</script>
+</body></html>
+

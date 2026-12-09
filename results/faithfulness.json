@@ -1,0 +1,34 @@
+{
+  "dataset": "synthetic",
+  "n_examples": 200,
+  "actions": {
+    "steering": {
+      "ilrm_deletion_auc": 0.1833950980901718,
+      "random_deletion_auc": 0.18507488223278776,
+      "faithfulness_margin": -0.0016797841426159643
+    },
+    "brake": {
+      "ilrm_deletion_auc": 0.05360567072033882,
+      "random_deletion_auc": 0.034739817798137666,
+      "faithfulness_margin": 0.01886585292220115
+    },
+    "lane_change": {
+      "ilrm_deletion_auc": 0.2621905605494976,
+      "random_deletion_auc": 0.15590210528671744,
+      "faithfulness_margin": 0.10628845526278013
+    }
+  },
+  "intervention": {
+    "action": "brake",
+    "mean_delta_by_concept": {
+      "lead_vehicle_distance": null,
+      "pedestrian_intent": -0.04663533195853233,
+      "traffic_light_state": 0.009104925749906853,
+      "lane_curvature": null,
+      "language_goal_match": 0.005108012394471602,
+      "occlusion_risk": 0.030830148458480835
+    },
+    "directional_agreement": 1.0,
+    "note": "Intervention-based faithfulness on synthetic data; direction is specified only for concepts with a declared expected sign."
+  }
+}

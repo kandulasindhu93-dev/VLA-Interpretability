@@ -1,0 +1,29 @@
+{
+  "dataset": "nuScenes v1.0-mini",
+  "training_windows": 252,
+  "heldout_windows": 62,
+  "heldout_scenes": [
+    "e233467e827140efa4b42d2b4c435855",
+    "fcbccedd61424f1b85dcbf8f897f9754"
+  ],
+  "control": {
+    "steering_mae": 0.1710824161287277,
+    "brake_mae": 0.09989267134017521,
+    "lane_change": "not evaluated; no lane-change labels"
+  },
+  "faithfulness": {
+    "steering": {
+      "ilrm_error_increase_auc": -0.11365002690812794,
+      "random_error_increase_auc": -0.052663540663965135,
+      "margin": -0.0609864862441628
+    },
+    "brake": {
+      "ilrm_error_increase_auc": 0.3077343405705066,
+      "random_error_increase_auc": 0.15577878733616202,
+      "margin": 0.15195555323434456
+    }
+  },
+  "label_semantics": "ego-pose-derived steering yaw-rate and braking deceleration proxies; not actuator ground truth",
+  "language": "no Talk2Car commands aligned to mini sample tokens; placeholder neutral prompt only",
+  "checkpoint": "checkpoints/ilrm_vla_nuscenes_proxy.pt"
+}

@@ -1,0 +1,1 @@
+{"dataset":{"name":"Talk2Car","root":"/path/to/talk2car","action_mapping":"required_preprocessing_manifest"},"checkpoint":"checkpoints/ilrm_vla.pt"}

@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Downloaded datasets and media
+data/raw/
+data/real_driving/
+data/nuscenes/
+data/talk2car/
+data/bdd100k/
+manifests/*.jsonl
+*.mp4
+*.avi
+*.mov
+
+# Local app uploads and generated inference outputs
+static/uploads/
+static/generated/
+results/dashboard_jobs/
+results/*preview*.png
+
+# Local secrets and environment overrides
+.env
+.env.*
+!.env.example
+*.log

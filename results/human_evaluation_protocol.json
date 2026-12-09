@@ -1,0 +1,13 @@
+{
+  "design": "Within- or between-subject counterbalanced comparison of no explanation, randomized explanation, and ILRM explanation.",
+  "stimulus": "Driving scene, model action, and condition-specific explanation.",
+  "scale": "Five-point Likert scale (1 strongly disagree, 5 strongly agree).",
+  "questions": [
+    "usefulness",
+    "clarity",
+    "action_understanding",
+    "trust_calibration",
+    "decision_agreement"
+  ],
+  "warning": "Collect consent/ethics approval as appropriate. This project provides no human-study results."
+}

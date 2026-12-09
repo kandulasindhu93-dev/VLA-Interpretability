@@ -1,0 +1,9 @@
+torch
+numpy
+matplotlib
+Flask
+Pillow
+PyYAML
+opencv-python
+imageio
+imageio-ffmpeg
